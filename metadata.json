@@ -1,6 +1,6 @@
 {
   "name": "Remix AZURENEX",
-  "description": "PlayStation 5 \u0026 Xbox Series X|S 즉시 다운로드 디지털 게임 스토어",
+  "description": "PlayStation 5 & Xbox Series X|S 즉시 다운로드 디지털 게임 스토어",
   "requestFramePermissions": [],
   "majorCapabilities": [
     "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"

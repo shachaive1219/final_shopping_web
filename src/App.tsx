@@ -372,6 +372,14 @@ export default function App() {
       const resp = await fetch('/api/auth/kakao/url', {
         credentials: 'include',
       });
+      const contentType = resp.headers.get('content-type') || '';
+      if (!contentType.includes('application/json')) {
+        setAuthError(
+          '현재 정적 호스팅 환경에서는 카카오톡 서버 로그인을 사용할 수 없습니다. Google 로그인을 이용해주세요.'
+        );
+        setIsSigningIn(false);
+        return;
+      }
       const data = (await resp.json()) as {
         url?: string;
         error?: string;
