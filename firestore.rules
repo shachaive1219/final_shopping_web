@@ -1,0 +1,177 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global safety net: deny everything by default
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() > 0 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidTier(tier) {
+      return tier in ['BRONZE', 'SILVER', 'GOLD', 'VIP'];
+    }
+
+    function isValidPlatform(platform) {
+      return platform in ['PS5', 'XBOX'];
+    }
+
+    function isValidUserProfile(data) {
+      return data.keys().hasAll([
+          'uid',
+          'displayName',
+          'consolePreference',
+          'tier',
+          'points',
+          'totalSpent',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'uid',
+          'displayName',
+          'consolePreference',
+          'tier',
+          'points',
+          'totalSpent',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.uid is string
+        && data.uid.size() > 0
+        && data.uid.size() <= 128
+        && data.uid == request.auth.uid
+        && data.displayName is string
+        && data.displayName.size() >= 1
+        && data.displayName.size() <= 50
+        && data.consolePreference is string
+        && data.consolePreference.size() >= 1
+        && data.consolePreference.size() <= 50
+        && data.tier is string
+        && isValidTier(data.tier)
+        && data.points is int
+        && data.points >= 0
+        && data.points <= 100000000
+        && data.totalSpent is int
+        && data.totalSpent >= 0
+        && data.totalSpent <= 1000000000
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidLibraryItem(data) {
+      return data.keys().hasAll([
+          'gameId',
+          'ownerId',
+          'title',
+          'platform',
+          'key',
+          'size',
+          'purchasedAt',
+          'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'gameId',
+          'ownerId',
+          'title',
+          'platform',
+          'key',
+          'size',
+          'purchasedAt',
+          'createdAt'
+        ])
+        && data.gameId is int
+        && data.gameId >= 1
+        && data.gameId <= 1000
+        && data.ownerId is string
+        && data.ownerId.size() > 0
+        && data.ownerId.size() <= 128
+        && data.ownerId == request.auth.uid
+        && data.title is string
+        && data.title.size() >= 1
+        && data.title.size() <= 100
+        && data.platform is string
+        && isValidPlatform(data.platform)
+        && data.key is string
+        && data.key.size() >= 8
+        && data.key.size() <= 64
+        && data.size is string
+        && data.size.size() >= 1
+        && data.size.size() <= 30
+        && data.purchasedAt is string
+        && data.purchasedAt.size() >= 1
+        && data.purchasedAt.size() <= 40
+        && data.createdAt is timestamp;
+    }
+
+    match /users/{userId} {
+      allow get: if isValidId(userId) && isOwner(userId);
+      allow list: if false;
+
+      allow create: if isValidId(userId)
+        && isOwner(userId)
+        && isValidUserProfile(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isValidId(userId)
+        && isOwner(userId)
+        && isValidUserProfile(incoming())
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'consolePreference', 'updatedAt'])
+          || incoming().diff(existing()).affectedKeys().hasOnly(['points', 'totalSpent', 'tier', 'updatedAt'])
+          || incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'consolePreference', 'tier', 'points', 'totalSpent', 'updatedAt'])
+        );
+
+      allow delete: if false;
+
+      match /library/{itemId} {
+        allow get: if isValidId(userId)
+          && isValidId(itemId)
+          && isOwner(userId)
+          && exists(/databases/$(database)/documents/users/$(userId));
+
+        allow list: if isValidId(userId)
+          && isOwner(userId)
+          && resource.data.ownerId == request.auth.uid;
+
+        allow create: if isValidId(userId)
+          && isValidId(itemId)
+          && isOwner(userId)
+          && exists(/databases/$(database)/documents/users/$(userId))
+          && isValidLibraryItem(incoming())
+          && incoming().createdAt == request.time;
+
+        allow update: if false;
+
+        allow delete: if isValidId(userId)
+          && isValidId(itemId)
+          && isOwner(userId)
+          && exists(/databases/$(database)/documents/users/$(userId));
+      }
+    }
+  }
+}

@@ -1,0 +1,128 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated gamer profile, membership tier, and reward points.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "description": "Firebase Auth UID of the user",
+          "maxLength": 128
+        },
+        "displayName": {
+          "type": "string",
+          "description": "Gamer display nickname",
+          "minLength": 1,
+          "maxLength": 50
+        },
+        "consolePreference": {
+          "type": "string",
+          "description": "Preferred console platform",
+          "maxLength": 50
+        },
+        "tier": {
+          "type": "string",
+          "description": "Membership reward tier",
+          "enum": ["BRONZE", "SILVER", "GOLD", "VIP"]
+        },
+        "points": {
+          "type": "integer",
+          "description": "Current reward points balance"
+        },
+        "totalSpent": {
+          "type": "integer",
+          "description": "Cumulative purchase amount in KRW"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Account creation server timestamp"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Last update server timestamp"
+        }
+      },
+      "required": [
+        "uid",
+        "displayName",
+        "consolePreference",
+        "tier",
+        "points",
+        "totalSpent",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "LibraryItem": {
+      "title": "LibraryItem",
+      "description": "Purchased digital game license key owned by a user.",
+      "type": "object",
+      "properties": {
+        "gameId": {
+          "type": "integer",
+          "description": "Catalog game numeric ID"
+        },
+        "ownerId": {
+          "type": "string",
+          "description": "Owner Firebase Auth UID",
+          "maxLength": 128
+        },
+        "title": {
+          "type": "string",
+          "description": "Game title",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "platform": {
+          "type": "string",
+          "description": "Target console platform",
+          "enum": ["PS5", "XBOX"]
+        },
+        "key": {
+          "type": "string",
+          "description": "Generated digital license key",
+          "minLength": 8,
+          "maxLength": 64
+        },
+        "size": {
+          "type": "string",
+          "description": "Install download size label",
+          "maxLength": 30
+        },
+        "purchasedAt": {
+          "type": "string",
+          "description": "Purchase time display string",
+          "maxLength": 40
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of purchase"
+        }
+      },
+      "required": [
+        "gameId",
+        "ownerId",
+        "title",
+        "platform",
+        "key",
+        "size",
+        "purchasedAt",
+        "createdAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Per-user gamer profile, membership tier, and point balance."
+    },
+    "/users/{userId}/library/{itemId}": {
+      "schema": { "$ref": "#/entities/LibraryItem" },
+      "description": "Subcollection of digital game licenses owned by the user."
+    }
+  }
+}
